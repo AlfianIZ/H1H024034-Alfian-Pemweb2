@@ -3,12 +3,14 @@ package config
 import (
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
 
 type Konfigurasi struct {
 	NamaAplikasi string
+	Host         string
 	Port         string
 	Lingkungan   string
 	KunciApi     string
@@ -19,6 +21,7 @@ type Konfigurasi struct {
 	DbSandi      string
 	JwtSecret    string
 	JwtTtlMenit  int
+	CorsOrigins  []string
 }
 
 func Muat() Konfigurasi {
@@ -31,6 +34,7 @@ func Muat() Konfigurasi {
 
 	return Konfigurasi{
 		NamaAplikasi: ambil("APP_NAME", "Fiber API"),
+		Host:         ambil("APP_HOST", "127.0.0.1"),
 		Port:         ambil("APP_PORT", "3000"),
 		Lingkungan:   ambil("APP_ENV", "local"),
 		KunciApi:     ambil("API_KEY", ""),
@@ -41,7 +45,26 @@ func Muat() Konfigurasi {
 		DbSandi:      ambil("DB_PASS", ""),
 		JwtSecret:    ambil("JWT_SECRET", "rahasia-bawaan"),
 		JwtTtlMenit:  ttl,
+		CorsOrigins:  pisahKoma(ambil("CORS_ORIGINS", "http://localhost:5173")),
 	}
+}
+
+func pisahKoma(nilai string) []string {
+	bagian := strings.Split(nilai, ",")
+	hasil := make([]string, 0, len(bagian))
+
+	for _, item := range bagian {
+		item = strings.TrimSpace(item)
+		if item != "" {
+			hasil = append(hasil, item)
+		}
+	}
+
+	if len(hasil) == 0 {
+		return []string{"http://localhost:5173"}
+	}
+
+	return hasil
 }
 
 func ambil(kunci string, bawaan string) string {

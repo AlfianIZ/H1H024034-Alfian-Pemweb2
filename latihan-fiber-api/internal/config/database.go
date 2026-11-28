@@ -21,8 +21,13 @@ func HubungkanBasisData(konf Konfigurasi) {
 		konf.DbNama,
 	)
 
+	level := gormLogger.Info
+	if konf.Lingkungan == "production" {
+		level = gormLogger.Warn
+	}
+
 	koneksi, err := gorm.Open(mysql.Open(dsn), &gorm.Config{
-		Logger: gormLogger.Default.LogMode(gormLogger.Info),
+		Logger: gormLogger.Default.LogMode(level),
 	})
 	if err != nil {
 		log.Fatalf("Gagal terhubung ke basis data: %v", err)

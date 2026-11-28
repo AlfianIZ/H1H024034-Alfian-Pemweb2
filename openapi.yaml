@@ -1,0 +1,1326 @@
+openapi: 3.0.3
+info:
+  title: API Praktikum Pemrograman Web II
+  description: |
+    Kontrak API untuk dua layanan:
+
+    - **Laravel 13 + Sanctum** di `https://api.apiann.my.id/api`
+    - **Fiber v3 + JWT** di `https://fiber.apiann.my.id/api`
+
+    Kedua layanan memakai header `Authorization: Bearer <token>`.
+    Beberapa path hanya tersedia pada salah satu backend; hal ini dicatat
+    pada deskripsi masing-masing operasi.
+  version: 1.0.0
+  contact:
+    name: Tim Praktikum Pemrograman Web II
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+servers:
+  - url: http://127.0.0.1:8000/api
+    description: Laravel - pengembangan
+  - url: http://127.0.0.1:3000/api
+    description: Fiber - pengembangan
+  - url: https://api.apiann.my.id/api
+    description: Laravel - produksi
+  - url: https://fiber.apiann.my.id/api
+    description: Fiber - produksi
+tags:
+  - name: Laravel - Auth
+    description: Registrasi, login, profil, ubah kata sandi, dan logout Laravel.
+  - name: Laravel - Mahasiswa
+    description: Operasi data mahasiswa pada backend Laravel.
+  - name: Laravel - Program Studi
+    description: Daftar program studi pada backend Laravel.
+  - name: Fiber - Status
+    description: Pemeriksaan kesehatan layanan Fiber.
+  - name: Fiber - Auth
+    description: Registrasi, login, profil, segarkan token, dan logout Fiber.
+  - name: Fiber - Mahasiswa
+    description: Operasi data mahasiswa pada backend Fiber.
+  - name: Fiber - Matakuliah
+    description: Operasi data matakuliah pada backend Fiber.
+  - name: Fiber - Program Studi
+    description: Daftar program studi pada backend Fiber.
+paths:
+  /status:
+    get:
+      operationId: statusFiber
+      tags:
+        - Fiber - Status
+      summary: Cek status layanan Fiber
+      description: |
+        Hanya tersedia pada backend Fiber. Dibatasi 120 permintaan per menit
+        per alamat IP.
+      security: []
+      responses:
+        '200':
+          description: Layanan aktif
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusFiber'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /auth/register:
+    post:
+      operationId: registerLaravel
+      tags:
+        - Laravel - Auth
+      summary: Registrasi pengguna (Laravel)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterLaravel'
+      responses:
+        '201':
+          description: Registrasi berhasil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthLaravel'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /auth/registrasi:
+    post:
+      operationId: registrasiFiber
+      tags:
+        - Fiber - Auth
+      summary: Registrasi pengguna (Fiber)
+      description: Hanya tersedia pada backend Fiber.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrasiFiber'
+      responses:
+        '201':
+          description: Registrasi berhasil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrasiFiberResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /auth/login:
+    post:
+      operationId: login
+      tags:
+        - Laravel - Auth
+        - Fiber - Auth
+      summary: Login pengguna
+      description: |
+        Laravel memakai field `password`; Fiber memakai field `kata_sandi`.
+        Endpoint login dibatasi 5 permintaan per menit.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/LoginLaravel'
+                - $ref: '#/components/schemas/LoginFiber'
+      responses:
+        '200':
+          description: Login berhasil
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/AuthLaravel'
+                  - $ref: '#/components/schemas/AuthFiber'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/profil:
+    get:
+      operationId: profil
+      tags:
+        - Laravel - Auth
+        - Fiber - Auth
+      summary: Menampilkan profil pengguna yang sedang login
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profil pengguna
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ProfilLaravel'
+                  - $ref: '#/components/schemas/ProfilFiber'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/password:
+    put:
+      operationId: ubahPasswordLaravel
+      tags:
+        - Laravel - Auth
+      summary: Mengubah kata sandi (Laravel)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UbahPasswordLaravel'
+      responses:
+        '200':
+          description: Kata sandi berhasil diubah
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pesan'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /auth/logout:
+    post:
+      operationId: logout
+      tags:
+        - Laravel - Auth
+        - Fiber - Auth
+      summary: Logout dan mencabut token
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logout berhasil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pesan'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/logout-semua:
+    post:
+      operationId: logoutSemuaLaravel
+      tags:
+        - Laravel - Auth
+      summary: Mengakhiri seluruh sesi perangkat (Laravel)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Seluruh token pengguna dihapus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pesan'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/segarkan:
+    post:
+      operationId: segarkanFiber
+      tags:
+        - Fiber - Auth
+      summary: Menyegarkan token JWT (Fiber)
+      description: Hanya tersedia pada backend Fiber.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Token baru diterbitkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SegarkanFiber'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /program-studi:
+    get:
+      operationId: daftarProgramStudi
+      tags:
+        - Laravel - Program Studi
+        - Fiber - Program Studi
+      summary: Menampilkan daftar program studi
+      description: |
+        Laravel memerlukan Bearer token. Fiber membuka endpoint ini untuk publik.
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        '200':
+          description: Daftar program studi
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ProgramStudiLaravelResponse'
+                  - $ref: '#/components/schemas/ProgramStudiFiberResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /mahasiswa:
+    get:
+      operationId: daftarMahasiswa
+      tags:
+        - Laravel - Mahasiswa
+        - Fiber - Mahasiswa
+      summary: Menampilkan daftar mahasiswa
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: cari
+          in: query
+          description: Cari berdasarkan nama atau NIM
+          schema:
+            type: string
+        - name: angkatan
+          in: query
+          description: Filter tahun angkatan
+          schema:
+            type: integer
+            example: 2025
+        - name: program_studi_id
+          in: query
+          description: Filter program studi (Laravel)
+          schema:
+            type: integer
+        - name: urut
+          in: query
+          description: Kolom urutan (Laravel)
+          schema:
+            type: string
+            enum: [nama, nim, angkatan, ipk]
+            default: nama
+        - name: arah
+          in: query
+          description: Arah urutan (Laravel)
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: fields
+          in: query
+          description: Daftar field yang diminta, dipisahkan koma
+          schema:
+            type: string
+            example: id,nim,nama,angkatan,ipk
+        - name: per_halaman
+          in: query
+          schema:
+            type: integer
+            default: 10
+            maximum: 100
+        - name: page
+          in: query
+          description: Halaman (Laravel)
+          schema:
+            type: integer
+            default: 1
+        - name: halaman
+          in: query
+          description: Halaman (Fiber)
+          schema:
+            type: integer
+            default: 1
+      responses:
+        '200':
+          description: Daftar mahasiswa
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/PaginatedMahasiswaLaravel'
+                  - $ref: '#/components/schemas/PaginatedMahasiswaFiber'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: buatMahasiswa
+      tags:
+        - Laravel - Mahasiswa
+        - Fiber - Mahasiswa
+      summary: Menambah data mahasiswa
+      description: |
+        Laravel memerlukan ability `mahasiswa:tulis`.
+        Fiber memerlukan peran `admin` atau `dosen`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InputMahasiswa'
+      responses:
+        '201':
+          description: Data mahasiswa berhasil dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuksesMahasiswa'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /mahasiswa/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID mahasiswa
+        schema:
+          type: integer
+          example: 1
+    get:
+      operationId: detailMahasiswa
+      tags:
+        - Laravel - Mahasiswa
+        - Fiber - Mahasiswa
+      summary: Menampilkan satu data mahasiswa
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Data mahasiswa ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuksesMahasiswa'
+        '400':
+          description: ID bukan angka (Fiber)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: perbaruiMahasiswa
+      tags:
+        - Laravel - Mahasiswa
+        - Fiber - Mahasiswa
+      summary: Memperbarui data mahasiswa
+      description: |
+        Laravel memerlukan ability `mahasiswa:tulis`.
+        Fiber memerlukan peran `admin` atau `dosen`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMahasiswa'
+      responses:
+        '200':
+          description: Data mahasiswa berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuksesMahasiswa'
+        '400':
+          description: ID bukan angka (Fiber)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    patch:
+      operationId: perbaruiSebagianMahasiswa
+      tags:
+        - Laravel - Mahasiswa
+      summary: Memperbarui sebagian data mahasiswa (Laravel)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMahasiswa'
+      responses:
+        '200':
+          description: Data mahasiswa berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuksesMahasiswa'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      operationId: hapusMahasiswa
+      tags:
+        - Laravel - Mahasiswa
+        - Fiber - Mahasiswa
+      summary: Menghapus data mahasiswa
+      description: |
+        Laravel memerlukan ability `mahasiswa:tulis` dan peran `admin`.
+        Fiber memerlukan peran `admin`.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Data mahasiswa berhasil dihapus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pesan'
+        '400':
+          description: ID bukan angka (Fiber)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /mahasiswa/{id}/pulihkan:
+    post:
+      operationId: pulihkanMahasiswa
+      tags:
+        - Fiber - Mahasiswa
+      summary: Memulihkan mahasiswa yang dihapus (Fiber)
+      description: Hanya tersedia pada backend Fiber dan memerlukan peran `admin`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Data mahasiswa berhasil dipulihkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuksesMahasiswa'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /matakuliah:
+    get:
+      operationId: daftarMatakuliah
+      tags:
+        - Fiber - Matakuliah
+      summary: Menampilkan daftar matakuliah (Fiber)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: cari
+          in: query
+          schema:
+            type: string
+        - name: sks
+          in: query
+          schema:
+            type: integer
+        - name: semester
+          in: query
+          schema:
+            type: integer
+        - name: halaman
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: per_halaman
+          in: query
+          schema:
+            type: integer
+            default: 10
+            maximum: 100
+      responses:
+        '200':
+          description: Daftar matakuliah
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMatakuliahFiber'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: buatMatakuliah
+      tags:
+        - Fiber - Matakuliah
+      summary: Menambah matakuliah (Fiber)
+      description: Memerlukan peran `admin` atau `dosen`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InputMatakuliah'
+      responses:
+        '201':
+          description: Matakuliah berhasil dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuksesMatakuliah'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /matakuliah/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      operationId: detailMatakuliah
+      tags:
+        - Fiber - Matakuliah
+      summary: Menampilkan satu matakuliah (Fiber)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Data matakuliah ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuksesMatakuliah'
+        '400':
+          description: ID bukan angka
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: perbaruiMatakuliah
+      tags:
+        - Fiber - Matakuliah
+      summary: Memperbarui matakuliah (Fiber)
+      description: Memerlukan peran `admin` atau `dosen`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMatakuliah'
+      responses:
+        '200':
+          description: Matakuliah berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuksesMatakuliah'
+        '400':
+          description: ID bukan angka
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      operationId: hapusMatakuliah
+      tags:
+        - Fiber - Matakuliah
+      summary: Menghapus matakuliah (Fiber)
+      description: Memerlukan peran `admin`.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Matakuliah berhasil dihapus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pesan'
+        '400':
+          description: ID bukan angka
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum / JWT
+  responses:
+    Unauthorized:
+      description: Token tidak ada, tidak valid, atau sudah kedaluwarsa
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Pengguna tidak memiliki ability atau peran yang dibutuhkan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Sumber daya tidak ditemukan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ValidationError:
+      description: Data yang dikirim tidak valid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+    TooManyRequests:
+      description: Terlalu banyak permintaan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InternalServerError:
+      description: Terjadi kesalahan pada server
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      properties:
+        sukses:
+          type: boolean
+          example: false
+        pesan:
+          type: string
+          example: Terjadi kesalahan pada server
+        galat:
+          type: object
+          additionalProperties: true
+    ValidationError:
+      type: object
+      properties:
+        sukses:
+          type: boolean
+          example: false
+        pesan:
+          type: string
+          example: Data yang dikirim tidak valid
+        galat:
+          oneOf:
+            - type: object
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+            - type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  pesan:
+                    type: string
+    Pesan:
+      type: object
+      properties:
+        sukses:
+          type: boolean
+          example: true
+        pesan:
+          type: string
+          example: Operasi berhasil
+    StatusFiber:
+      type: object
+      properties:
+        sukses:
+          type: boolean
+          example: true
+        pesan:
+          type: string
+          example: API Fiber aktif
+    RegisterLaravel:
+      type: object
+      required: [name, email, password, password_confirmation]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          example: Eko Saputra
+        email:
+          type: string
+          format: email
+          example: eko@example.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+          example: rahasia123
+        password_confirmation:
+          type: string
+          format: password
+          example: rahasia123
+    LoginLaravel:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: admin@example.com
+        password:
+          type: string
+          format: password
+          example: rahasia123
+    LoginFiber:
+      type: object
+      required: [email, kata_sandi]
+      properties:
+        email:
+          type: string
+          format: email
+          example: admin@example.com
+        kata_sandi:
+          type: string
+          format: password
+          example: rahasia123
+    RegistrasiFiber:
+      type: object
+      required: [nama, email, kata_sandi]
+      properties:
+        nama:
+          type: string
+          minLength: 3
+          maxLength: 100
+          example: Eko Saputra
+        email:
+          type: string
+          format: email
+          example: eko@example.com
+        kata_sandi:
+          type: string
+          format: password
+          minLength: 8
+          example: rahasia123
+    UbahPasswordLaravel:
+      type: object
+      required: [kata_sandi_lama, kata_sandi_baru, kata_sandi_baru_confirmation]
+      properties:
+        kata_sandi_lama:
+          type: string
+          format: password
+        kata_sandi_baru:
+          type: string
+          format: password
+          minLength: 8
+        kata_sandi_baru_confirmation:
+          type: string
+          format: password
+    PenggunaLaravel:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        nama:
+          type: string
+          example: Administrator
+        email:
+          type: string
+          format: email
+          example: admin@example.com
+        peran:
+          type: string
+          enum: [admin, mahasiswa]
+          example: admin
+        terakhir_login:
+          type: string
+          format: date-time
+          nullable: true
+    PenggunaFiber:
+      type: object
+      properties:
+        id:
+          type: integer
+        nama:
+          type: string
+        email:
+          type: string
+          format: email
+        peran:
+          type: string
+          enum: [admin, dosen, mahasiswa]
+        dibuat_pada:
+          type: string
+          format: date-time
+        diubah_pada:
+          type: string
+          format: date-time
+    AuthLaravel:
+      type: object
+      properties:
+        sukses:
+          type: boolean
+          example: true
+        pesan:
+          type: string
+          example: Login berhasil
+        data:
+          type: object
+          properties:
+            pengguna:
+              $ref: '#/components/schemas/PenggunaLaravel'
+            token:
+              type: string
+              example: 1|token-sanctum
+    AuthFiber:
+      type: object
+      properties:
+        sukses:
+          type: boolean
+          example: true
+        pesan:
+          type: string
+          example: Login berhasil
+        data:
+          type: object
+          properties:
+            pengguna:
+              $ref: '#/components/schemas/PenggunaFiber'
+            token:
+              type: string
+              example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+            tipe:
+              type: string
+              example: Bearer
+    RegistrasiFiberResponse:
+      type: object
+      properties:
+        sukses:
+          type: boolean
+          example: true
+        pesan:
+          type: string
+          example: Registrasi berhasil
+        data:
+          $ref: '#/components/schemas/PenggunaFiber'
+    ProfilLaravel:
+      type: object
+      properties:
+        sukses:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            id:
+              type: integer
+            nama:
+              type: string
+            email:
+              type: string
+              format: email
+            peran:
+              type: string
+            kemampuan:
+              type: array
+              items:
+                type: string
+              example: [mahasiswa:baca, mahasiswa:tulis]
+    ProfilFiber:
+      type: object
+      properties:
+        sukses:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/PenggunaFiber'
+    SegarkanFiber:
+      type: object
+      properties:
+        sukses:
+          type: boolean
+          example: true
+        pesan:
+          type: string
+          example: Token berhasil disegarkan
+        data:
+          type: object
+          properties:
+            token:
+              type: string
+            tipe:
+              type: string
+              example: Bearer
+    ProgramStudi:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        kode:
+          type: string
+          example: TK
+        nama:
+          type: string
+          example: Teknik Komputer
+        jenjang:
+          type: string
+          example: S1
+    ProgramStudiFiber:
+      allOf:
+        - $ref: '#/components/schemas/ProgramStudi'
+        - type: object
+          properties:
+            jumlah_mahasiswa:
+              type: integer
+              example: 12
+            dibuat_pada:
+              type: string
+              format: date-time
+            diubah_pada:
+              type: string
+              format: date-time
+    ProgramStudiLaravelResponse:
+      type: object
+      properties:
+        sukses:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgramStudi'
+    ProgramStudiFiberResponse:
+      type: object
+      properties:
+        sukses:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgramStudiFiber'
+    Mahasiswa:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        program_studi_id:
+          type: integer
+          example: 1
+        program_studi:
+          $ref: '#/components/schemas/ProgramStudi'
+        nim:
+          type: string
+          example: H1A125001
+        nama:
+          type: string
+          example: Eko Saputra
+        email:
+          type: string
+          format: email
+          example: eko@example.com
+        angkatan:
+          type: integer
+          example: 2025
+        ipk:
+          type: number
+          format: float
+          nullable: true
+          example: 3.55
+        aktif:
+          type: boolean
+          nullable: true
+          example: true
+        dibuat_pada:
+          type: string
+          format: date-time
+        diubah_pada:
+          type: string
+          format: date-time
+        dihapus_pada:
+          type: string
+          format: date-time
+          nullable: true
+    InputMahasiswa:
+      type: object
+      required: [program_studi_id, nim, nama, email, angkatan]
+      properties:
+        program_studi_id:
+          type: integer
+          example: 1
+        nim:
+          type: string
+          maxLength: 20
+          example: H1A125001
+        nama:
+          type: string
+          maxLength: 100
+          example: Eko Saputra
+        email:
+          type: string
+          format: email
+          maxLength: 100
+          example: eko@example.com
+        angkatan:
+          type: integer
+          minimum: 2000
+          maximum: 2100
+          example: 2025
+        ipk:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 4
+          example: 3.55
+        aktif:
+          type: boolean
+          example: true
+    UpdateMahasiswa:
+      type: object
+      properties:
+        program_studi_id:
+          type: integer
+        nim:
+          type: string
+          maxLength: 20
+        nama:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 100
+        angkatan:
+          type: integer
+          minimum: 2000
+          maximum: 2100
+        ipk:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 4
+        aktif:
+          type: boolean
+    SuksesMahasiswa:
+      type: object
+      properties:
+        sukses:
+          type: boolean
+          example: true
+        pesan:
+          type: string
+          example: Data mahasiswa berhasil dibuat
+        data:
+          $ref: '#/components/schemas/Mahasiswa'
+    Matakuliah:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        kode:
+          type: string
+          example: MK001
+        nama:
+          type: string
+          example: Pemrograman Web II
+        sks:
+          type: integer
+          example: 3
+        semester:
+          type: integer
+          example: 5
+        dibuat_pada:
+          type: string
+          format: date-time
+        diubah_pada:
+          type: string
+          format: date-time
+    InputMatakuliah:
+      type: object
+      required: [kode, nama, sks, semester]
+      properties:
+        kode:
+          type: string
+          maxLength: 10
+          example: MK001
+        nama:
+          type: string
+          maxLength: 100
+          example: Pemrograman Web II
+        sks:
+          type: integer
+          minimum: 1
+          maximum: 10
+          example: 3
+        semester:
+          type: integer
+          minimum: 1
+          maximum: 8
+          example: 5
+    UpdateMatakuliah:
+      type: object
+      properties:
+        kode:
+          type: string
+          maxLength: 10
+        nama:
+          type: string
+          maxLength: 100
+        sks:
+          type: integer
+          minimum: 1
+          maximum: 10
+        semester:
+          type: integer
+          minimum: 1
+          maximum: 8
+    SuksesMatakuliah:
+      type: object
+      properties:
+        sukses:
+          type: boolean
+          example: true
+        pesan:
+          type: string
+          example: Data matakuliah berhasil dibuat
+        data:
+          $ref: '#/components/schemas/Matakuliah'
+    MetaLaravel:
+      type: object
+      properties:
+        current_page:
+          type: integer
+          example: 1
+        from:
+          type: integer
+          nullable: true
+          example: 1
+        last_page:
+          type: integer
+          example: 3
+        per_page:
+          type: integer
+          example: 10
+        to:
+          type: integer
+          nullable: true
+          example: 10
+        total:
+          type: integer
+          example: 25
+    LinksLaravel:
+      type: object
+      properties:
+        first:
+          type: string
+          nullable: true
+        last:
+          type: string
+          nullable: true
+        prev:
+          type: string
+          nullable: true
+        next:
+          type: string
+          nullable: true
+    PaginatedMahasiswaLaravel:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mahasiswa'
+        links:
+          $ref: '#/components/schemas/LinksLaravel'
+        meta:
+          $ref: '#/components/schemas/MetaLaravel'
+    MetaFiber:
+      type: object
+      properties:
+        halaman:
+          type: integer
+          example: 1
+        per_halaman:
+          type: integer
+          example: 10
+        total:
+          type: integer
+          example: 25
+        total_halaman:
+          type: integer
+          example: 3
+    PaginatedMahasiswaFiber:
+      type: object
+      properties:
+        sukses:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mahasiswa'
+        meta:
+          $ref: '#/components/schemas/MetaFiber'
+    PaginatedMatakuliahFiber:
+      type: object
+      properties:
+        sukses:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Matakuliah'
+        meta:
+          $ref: '#/components/schemas/MetaFiber'

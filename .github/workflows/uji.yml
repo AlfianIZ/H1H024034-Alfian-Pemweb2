@@ -1,0 +1,70 @@
+name: Uji Otomatis
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  uji-go:
+    name: Uji Fiber (Go)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: latihan-fiber-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: latihan-fiber-api/go.mod
+          cache-dependency-path: latihan-fiber-api/go.sum
+      - name: Unduh dependensi
+        run: go mod download
+      - name: Periksa kode
+        run: go vet ./...
+      - name: Jalankan pengujian
+        run: go test ./... -cover
+
+  uji-laravel:
+    name: Uji Laravel (PHP)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: latihan-laravel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, xml, curl, sqlite3, bcmath, intl
+          coverage: none
+      - name: Pasang dependensi
+        run: composer install --prefer-dist --no-interaction --no-progress
+      - name: Siapkan lingkungan
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+      - name: Jalankan pengujian
+        run: php artisan test
+
+  build-frontend:
+    name: Build Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend-pemweb2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend-pemweb2/package-lock.json
+      - name: Pasang dependensi
+        run: npm ci
+      - name: Build produksi
+        run: npm run build
+        env:
+          VITE_API_BACKEND: laravel
+          VITE_API_LARAVEL: https://api.apiann.my.id/api
+          VITE_API_FIBER: https://fiber.apiann.my.id/api

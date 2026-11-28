@@ -1,0 +1,10 @@
+# Rahasia lingkungan
+**/.env
+**/.env.local
+**/.env.production
+**/.env.testing
+!**/.env.example
+!**/.env.production.example
+
+# Hasil build Go
+latihan-fiber-api/bin/

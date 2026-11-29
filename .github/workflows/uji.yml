@@ -2,7 +2,7 @@ name: Uji Otomatis
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
 
 jobs:

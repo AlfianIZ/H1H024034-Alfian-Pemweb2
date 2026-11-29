@@ -40,6 +40,13 @@ class MahasiswaApiTest extends TestCase
         $this->getJson('/api/mahasiswa')->assertStatus(401);
     }
 
+    public function test_daftar_mahasiswa_tanpa_header_json_tetap_401(): void
+    {
+        $this->get('/api/mahasiswa')
+            ->assertStatus(401)
+            ->assertJsonPath('sukses', false);
+    }
+
     public function test_daftar_mahasiswa_mengembalikan_struktur_yang_benar(): void
     {
         Sanctum::actingAs(User::factory()->create());
